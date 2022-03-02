@@ -1,0 +1,8 @@
+{
+  "name": "splitfair",
+  "version": "1.0.0",
+  "description": "Month 03 (Mar 2022) — Zero-penny-loss integer-minor-unit group expense ledger, minimum-transfer debt simplifier, and PostgreSQL append-only audit breakdown.",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
