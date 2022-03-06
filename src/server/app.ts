@@ -61,3 +61,67 @@ export async function createApp(options: {
   app.use(
     express.json({
       limit: '16kb',
+      verify: (_req, _res, buf) => {
+        const raw = buf.toString('utf8');
+        if (
+          raw.includes('"__proto__"') ||
+          raw.includes('"constructor"') ||
+          raw.includes('"prototype"')
+        ) {
+          const err = new Error('DANGEROUS_JSON_KEY') as Error & { status?: number };
+          err.status = 400;
+          throw err;
+        }
+      },
+    })
+  );
+
+  function requireIdempotencyKey(req: Request, res: Response): string | null {
+    const key = req.header('Idempotency-Key')?.trim() ?? '';
+    if (!/^[a-zA-Z0-9_-]{16,128}$/.test(key)) {
+      const correlationId = (req as Request & { correlationId: string }).correlationId;
+      res.status(400).json({
+        error: 'MISSING_IDEMPOTENCY_KEY',
+        message: 'Provide a valid Idempotency-Key header (16–128 characters).',
+        correlationId,
+      });
+      return null;
+    }
+    return key;
+  }
+
+  app.get('/api/health', (_req: Request, res: Response) => {
+    res.json({ status: 'ok', service: 'splitfair', db: 'postgresql-pglite' });
+  });
+
+  app.get('/api/groups', async (_req: Request, res: Response) => {
+    const groups = await repo.listGroups();
+    res.json({ groups });
+  });
+
+  app.post('/api/groups', async (req: Request, res: Response) => {
+    const correlationId = (req as Request & { correlationId: string }).correlationId;
+    const idemKey = requireIdempotencyKey(req, res);
+    if (!idemKey) return;
+
+    const parsed = CreateGroupSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'VALIDATION_FAILED',
+        message: 'Invalid group name, currency, or member list.',
+        correlationId,
+      });
+      return;
+    }
+
+    try {
+      const created = await repo.createGroup({
+        idempotencyKey: idemKey,
+        ...parsed.data,
+      });
+      const audit = await repo.getGroupAudit(created.groupId);
+      res.status(created.replayed ? 200 : 201).json({
+        groupId: created.groupId,
+        replayed: created.replayed,
+        audit,
+      });
