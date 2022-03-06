@@ -138,3 +138,73 @@ export interface LedgerEntryView {
   readonly reversesEntryId: string | null;
   readonly createdAt: string;
   readonly allocations: readonly MemberAllocation[];
+}
+
+export interface MemberBalanceSummary {
+  readonly memberId: string;
+  readonly displayName: string;
+  readonly paidMinor: number;
+  readonly owedMinor: number;
+  readonly netMinor: number;
+}
+
+export interface SettlementTransfer {
+  readonly stepNumber: number;
+  readonly fromMemberId: string;
+  readonly fromName: string;
+  readonly toMemberId: string;
+  readonly toName: string;
+  readonly amountMinor: number;
+  readonly explanation: string;
+}
+
+export interface GroupAuditReport {
+  readonly groupId: string;
+  readonly groupName: string;
+  readonly currency: CurrencyCode;
+  readonly totalSpendMinor: number;
+  readonly netConservationSumMinor: number;
+  readonly memberBalances: readonly MemberBalanceSummary[];
+  readonly minimumTransfers: readonly SettlementTransfer[];
+  readonly entries: readonly LedgerEntryView[];
+}
+
+export const SPLITFAIR_I18N: Record<
+  Locale,
+  {
+    title: string;
+    subtitle: string;
+    addExpenseTitle: string;
+    descLabel: string;
+    payerLabel: string;
+    amountLabel: (c: CurrencyCode) => string;
+    modeLabel: string;
+    modes: { EQUAL: string; PERCENT_BPS: string; EXACT: string };
+    postBtn: string;
+    balancesTitle: string;
+    paidCol: string;
+    owedCol: string;
+    netCol: string;
+    settlementsTitle: string;
+    allSettled: string;
+    auditTrailTitle: string;
+    reverseBtn: string;
+    reversedTag: string;
+    remainderBadge: string;
+    zeroLossBadge: string;
+  }
+> = {
+  en: {
+    title: 'SplitFair · Zero-Penny-Loss Group Expense Ledger',
+    subtitle:
+      'Strict integer minor-unit splits, minimum-transfer debt simplification, and PostgreSQL append-only audit proof.',
+    addExpenseTitle: 'Record Shared Expense',
+    descLabel: 'Expense Description',
+    payerLabel: 'Paid By',
+    amountLabel: (c) =>
+      c === 'RWF' ? 'Total Amount (Whole RWF)' : `Total Amount in Cents (${c} minor units)`,
+    modeLabel: 'Split Method',
+    modes: {
+      EQUAL: 'Equal Split (Largest-Remainder)',
+      PERCENT_BPS: 'Custom Percentages (100.00% = 10,000 bps)',
+      EXACT: 'Exact Minor-Unit Shares',
