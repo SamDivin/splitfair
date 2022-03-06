@@ -144,3 +144,76 @@ export function allocateExpenseShares(params: {
       return a.rotatedPriority - b.rotatedPriority;
     });
 
+  for (let i = 0; i < leftoverUnits; i += 1) {
+    const winner = rankedForRemainder[i];
+    if (!winner) throw new Error('ERR_REMAINDER_ALLOCATION_INTERNAL');
+    winner.extraUnit = 1n;
+  }
+
+  const finalAllocations: MemberAllocation[] = provisional
+    .sort((a, b) => a.seatIndex - b.seatIndex)
+    .map((p) => ({
+      memberId: p.memberId,
+      shareMinor: Number(p.baseShare + p.extraUnit),
+      remainderApplied: p.extraUnit === 1n,
+      ...(p.basisPoints !== undefined ? { basisPoints: p.basisPoints } : {}),
+    }));
+
+  const checkSum = finalAllocations.reduce((acc, a) => acc + a.shareMinor, 0);
+  if (checkSum !== amountMinor) {
+    throw new Error(`ERR_CONSERVATION_VIOLATION: ${checkSum} !== ${amountMinor}`);
+  }
+
+  return finalAllocations;
+}
+
+/**
+ * Minimum-transfer debt simplification algorithm over exact integer net balances.
+ * Pairs largest debtor with largest creditor iteratively so every transfer settles
+ * at least one participant completely (producing at most N - 1 transfers).
+ */
+export function simplifyMinimumTransfers(params: {
+  memberBalances: readonly MemberBalanceSummary[];
+  currency: CurrencyCode;
+}): SettlementTransfer[] {
+  const { memberBalances, currency } = params;
+
+  const netSum = memberBalances.reduce((acc, m) => acc + m.netMinor, 0);
+  if (netSum !== 0) {
+    throw new Error(`ERR_NET_BALANCE_IMBALANCE: sum=${netSum}`);
+  }
+
+  const creditors = memberBalances
+    .filter((m) => m.netMinor > 0)
+    .map((m) => ({ ...m, remaining: m.netMinor }));
+  const debtors = memberBalances
+    .filter((m) => m.netMinor < 0)
+    .map((m) => ({ ...m, remaining: -m.netMinor }));
+
+  const transfers: SettlementTransfer[] = [];
+  let step = 1;
+
+  while (creditors.length > 0 && debtors.length > 0) {
+    creditors.sort(
+      (a, b) => b.remaining - a.remaining || a.memberId.localeCompare(b.memberId)
+    );
+    debtors.sort(
+      (a, b) => b.remaining - a.remaining || a.memberId.localeCompare(b.memberId)
+    );
+
+    const topCreditor = creditors[0]!;
+    const topDebtor = debtors[0]!;
+    const settleAmount = Math.min(topCreditor.remaining, topDebtor.remaining);
+
+    transfers.push({
+      stepNumber: step,
+      fromMemberId: topDebtor.memberId,
+      fromName: topDebtor.displayName,
+      toMemberId: topCreditor.memberId,
+      toName: topCreditor.displayName,
+      amountMinor: settleAmount,
+      explanation: `Step ${step}: ${topDebtor.displayName} (net debtor ${formatMinorUnits(
+        -topDebtor.remaining,
+        currency
+      )}) pays ${formatMinorUnits(settleAmount, currency)} to ${
+        topCreditor.displayName
