@@ -53,3 +53,22 @@ CREATE TABLE IF NOT EXISTS idempotency_receipts (
     status_code     INTEGER NOT NULL,
     response_json   JSONB NOT NULL,
     created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- Append-Only Trigger: Confirmed expense entries and allocations can NEVER be updated or deleted
+CREATE OR REPLACE FUNCTION prevent_splitfair_mutation()
+RETURNS TRIGGER AS $$
+BEGIN
+    RAISE EXCEPTION 'Append-only violation on %: confirmed rows are immutable. Post a REVERSAL entry instead.', TG_TABLE_NAME;
+END;
+$$ LANGUAGE plpgsql;
+
+DROP TRIGGER IF EXISTS trg_expense_entries_immutable ON expense_entries;
+CREATE TRIGGER trg_expense_entries_immutable
+BEFORE UPDATE OR DELETE ON expense_entries
+FOR EACH ROW EXECUTE FUNCTION prevent_splitfair_mutation();
+
+DROP TRIGGER IF EXISTS trg_expense_allocations_immutable ON expense_allocations;
+CREATE TRIGGER trg_expense_allocations_immutable
+BEFORE UPDATE OR DELETE ON expense_allocations
+FOR EACH ROW EXECUTE FUNCTION prevent_splitfair_mutation();
