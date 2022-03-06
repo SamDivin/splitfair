@@ -217,3 +217,76 @@ export function simplifyMinimumTransfers(params: {
         currency
       )}) pays ${formatMinorUnits(settleAmount, currency)} to ${
         topCreditor.displayName
+      } (net creditor +${formatMinorUnits(topCreditor.remaining, currency)}).`,
+    });
+
+    topCreditor.remaining -= settleAmount;
+    topDebtor.remaining -= settleAmount;
+
+    if (topCreditor.remaining === 0) creditors.shift();
+    if (topDebtor.remaining === 0) debtors.shift();
+    step += 1;
+  }
+
+  return transfers;
+}
+
+export function computeGroupAuditReport(params: {
+  groupId: string;
+  groupName: string;
+  currency: CurrencyCode;
+  members: readonly MemberSeat[];
+  entries: readonly LedgerEntryView[];
+}): GroupAuditReport {
+  const { groupId, groupName, currency, members, entries } = params;
+
+  const paidByMember = new Map<string, number>();
+  const owedByMember = new Map<string, number>();
+  for (const m of members) {
+    paidByMember.set(m.memberId, 0);
+    owedByMember.set(m.memberId, 0);
+  }
+
+  let totalSpendMinor = 0;
+  for (const entry of entries) {
+    totalSpendMinor += entry.amountMinor;
+    paidByMember.set(
+      entry.payerMemberId,
+      (paidByMember.get(entry.payerMemberId) ?? 0) + entry.amountMinor
+    );
+    for (const alloc of entry.allocations) {
+      owedByMember.set(
+        alloc.memberId,
+        (owedByMember.get(alloc.memberId) ?? 0) + alloc.shareMinor
+      );
+    }
+  }
+
+  const memberBalances: MemberBalanceSummary[] = [...members]
+    .sort((a, b) => a.seatIndex - b.seatIndex)
+    .map((m) => {
+      const paidMinor = paidByMember.get(m.memberId) ?? 0;
+      const owedMinor = owedByMember.get(m.memberId) ?? 0;
+      return {
+        memberId: m.memberId,
+        displayName: m.displayName,
+        paidMinor,
+        owedMinor,
+        netMinor: paidMinor - owedMinor,
+      };
+    });
+
+  const netConservationSumMinor = memberBalances.reduce((acc, m) => acc + m.netMinor, 0);
+  const minimumTransfers = simplifyMinimumTransfers({ memberBalances, currency });
+
+  return {
+    groupId,
+    groupName,
+    currency,
+    totalSpendMinor,
+    netConservationSumMinor,
+    memberBalances,
+    minimumTransfers,
+    entries,
+  };
+}
