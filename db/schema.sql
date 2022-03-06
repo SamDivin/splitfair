@@ -16,3 +16,22 @@ CREATE TABLE IF NOT EXISTS group_members (
     UNIQUE (group_id, seat_index)
 );
 
+CREATE TABLE IF NOT EXISTS expense_entries (
+    entry_id           TEXT PRIMARY KEY,
+    group_id           TEXT NOT NULL REFERENCES expense_groups(group_id),
+    sequence_no        INTEGER NOT NULL CHECK (sequence_no >= 1),
+    entry_kind         TEXT NOT NULL CHECK (entry_kind IN ('EXPENSE', 'REVERSAL')),
+    description        TEXT NOT NULL CHECK (char_length(description) BETWEEN 2 AND 140),
+    payer_member_id    TEXT NOT NULL REFERENCES group_members(member_id),
+    amount_minor       BIGINT NOT NULL CHECK (
+        (entry_kind = 'EXPENSE' AND amount_minor > 0) OR
+        (entry_kind = 'REVERSAL' AND amount_minor < 0)
+    ),
+    split_mode         TEXT NOT NULL CHECK (split_mode IN ('EQUAL', 'PERCENT_BPS', 'EXACT', 'REVERSAL')),
+    reverses_entry_id  TEXT UNIQUE REFERENCES expense_entries(entry_id),
+    correlation_id     TEXT NOT NULL,
+    created_at         TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    UNIQUE (group_id, sequence_no),
+    CHECK (
+        (entry_kind = 'EXPENSE' AND reverses_entry_id IS NULL) OR
+        (entry_kind = 'REVERSAL' AND reverses_entry_id IS NOT NULL)
