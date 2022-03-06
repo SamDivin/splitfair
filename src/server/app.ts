@@ -125,3 +125,67 @@ export async function createApp(options: {
         replayed: created.replayed,
         audit,
       });
+    } catch (err) {
+      if (err instanceof IdempotencyMismatchError) {
+        res.status(422).json({ error: 'IDEMPOTENCY_KEY_PAYLOAD_MISMATCH', message: err.message, correlationId });
+        return;
+      }
+      res.status(500).json({ error: 'INTERNAL_ERROR', correlationId });
+    }
+  });
+
+  app.get('/api/groups/:groupId/audit', async (req: Request, res: Response) => {
+    const correlationId = (req as Request & { correlationId: string }).correlationId;
+    try {
+      const audit = await repo.getGroupAudit(String(req.params.groupId));
+      res.json({ audit });
+    } catch {
+      res.status(404).json({ error: 'GROUP_NOT_FOUND', correlationId });
+    }
+  });
+
+  app.post('/api/groups/:groupId/expenses', async (req: Request, res: Response) => {
+    const correlationId = (req as Request & { correlationId: string }).correlationId;
+    const idemKey = requireIdempotencyKey(req, res);
+    if (!idemKey) return;
+
+    const parsed = PostExpenseSchema.safeParse(req.body);
+    if (!parsed.success) {
+      res.status(400).json({
+        error: 'VALIDATION_FAILED',
+        message:
+          'Expense requires positive integer minor units and balanced participant splits.',
+        issues: parsed.error.issues.map((i) => i.message),
+        correlationId,
+      });
+      return;
+    }
+
+    try {
+      const posted = await repo.postExpense({
+        groupId: String(req.params.groupId),
+        idempotencyKey: idemKey,
+        correlationId,
+        input: parsed.data,
+      });
+      res.status(posted.replayed ? 200 : 201).json(posted);
+    } catch (err) {
+      if (err instanceof IdempotencyMismatchError) {
+        res.status(422).json({
+          error: 'IDEMPOTENCY_KEY_PAYLOAD_MISMATCH',
+          message: err.message,
+          correlationId,
+        });
+        return;
+      }
+      const msg = err instanceof Error ? err.message : 'ERR_UNKNOWN';
+      if (msg.startsWith('ERR_')) {
+        res.status(400).json({ error: msg, message: msg, correlationId });
+        return;
+      }
+      res.status(500).json({ error: 'INTERNAL_ERROR', correlationId });
+    }
+  });
+
+  app.post(
+    '/api/groups/:groupId/expenses/:entryId/reverse',
