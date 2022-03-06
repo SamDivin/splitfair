@@ -189,3 +189,67 @@ export async function createApp(options: {
 
   app.post(
     '/api/groups/:groupId/expenses/:entryId/reverse',
+    async (req: Request, res: Response) => {
+      const correlationId = (req as Request & { correlationId: string }).correlationId;
+      const idemKey = requireIdempotencyKey(req, res);
+      if (!idemKey) return;
+
+      const parsed = PostReversalSchema.safeParse(req.body);
+      if (!parsed.success) {
+        res.status(400).json({
+          error: 'VALIDATION_FAILED',
+          message: 'Reversal reason is required (3–120 chars).',
+          correlationId,
+        });
+        return;
+      }
+
+      try {
+        const result = await repo.reverseExpense({
+          groupId: String(req.params.groupId),
+          targetEntryId: String(req.params.entryId),
+          reason: parsed.data.reason,
+          idempotencyKey: idemKey,
+          correlationId,
+        });
+        res.status(result.replayed ? 200 : 201).json(result);
+      } catch (err) {
+        if (err instanceof IdempotencyMismatchError) {
+          res.status(422).json({
+            error: 'IDEMPOTENCY_KEY_PAYLOAD_MISMATCH',
+            message: err.message,
+            correlationId,
+          });
+          return;
+        }
+        res.status(409).json({
+          error: 'REVERSAL_REJECTED',
+          message: 'Entry was already reversed or cannot be reversed.',
+          correlationId,
+        });
+      }
+    }
+  );
+
+  const publicDir = path.resolve(__dirname, '../../public');
+  app.use(express.static(publicDir));
+
+  app.use((err: Error & { status?: number; type?: string }, req: Request, res: Response, _next: NextFunction) => {
+    const correlationId = (req as Request & { correlationId?: string }).correlationId ?? 'corr_unknown';
+    if (err.type === 'entity.too.large' || err.status === 413) {
+      res.status(413).json({
+        error: 'PAYLOAD_TOO_LARGE',
+        message: 'Payload exceeds 16KB limit.',
+        correlationId,
+      });
+      return;
+    }
+    res.status(400).json({
+      error: 'MALFORMED_REQUEST',
+      message: 'Malformed or disallowed JSON payload.',
+      correlationId,
+    });
+  });
+
+  return { app, repo };
+}
