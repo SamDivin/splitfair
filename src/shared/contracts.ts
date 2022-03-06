@@ -68,3 +68,73 @@ export const ExactSplitSpecSchema = z
             shareMinor: z.number().int().min(0).max(5_000_000_000),
           })
           .strict()
+      )
+      .min(1)
+      .max(20),
+  })
+  .strict();
+
+export const PostExpenseSchema = z
+  .object({
+    description: z.string().trim().min(2).max(140).regex(SAFE_LABEL_REGEX),
+    payerMemberId: z.string().trim().min(2),
+    amountMinor: z
+      .number({ invalid_type_error: 'ERR_INTEGER_MINOR_REQUIRED' })
+      .int('ERR_INTEGER_MINOR_REQUIRED')
+      .min(1)
+      .max(5_000_000_000),
+    split: z.discriminatedUnion('mode', [
+      EqualSplitSpecSchema,
+      PercentSplitSpecSchema,
+      ExactSplitSpecSchema,
+    ]),
+  })
+  .strict()
+  .superRefine((val, ctx) => {
+    if (val.split.mode === 'PERCENT_BPS') {
+      const sum = val.split.shares.reduce((acc, s) => acc + s.basisPoints, 0);
+      if (sum !== 10_000) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'ERR_BPS_SUM_MUST_EQUAL_10000',
+          path: ['split', 'shares'],
+        });
+      }
+    } else if (val.split.mode === 'EXACT') {
+      const sum = val.split.shares.reduce((acc, s) => acc + s.shareMinor, 0);
+      if (sum !== val.amountMinor) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: 'ERR_EXACT_SUM_MISMATCH',
+          path: ['split', 'shares'],
+        });
+      }
+    }
+  });
+
+export const PostReversalSchema = z
+  .object({
+    reason: z.string().trim().min(3).max(120).regex(SAFE_LABEL_REGEX),
+  })
+  .strict();
+
+export type PostExpenseInput = z.infer<typeof PostExpenseSchema>;
+
+export interface MemberAllocation {
+  readonly memberId: string;
+  readonly shareMinor: number;
+  readonly remainderApplied: boolean;
+  readonly basisPoints?: number;
+}
+
+export interface LedgerEntryView {
+  readonly entryId: string;
+  readonly sequenceNo: number;
+  readonly entryKind: 'EXPENSE' | 'REVERSAL';
+  readonly description: string;
+  readonly payerMemberId: string;
+  readonly amountMinor: number;
+  readonly splitMode: 'EQUAL' | 'PERCENT_BPS' | 'EXACT' | 'REVERSAL';
+  readonly reversesEntryId: string | null;
+  readonly createdAt: string;
+  readonly allocations: readonly MemberAllocation[];
