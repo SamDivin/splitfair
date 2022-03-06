@@ -35,3 +35,21 @@ CREATE TABLE IF NOT EXISTS expense_entries (
     CHECK (
         (entry_kind = 'EXPENSE' AND reverses_entry_id IS NULL) OR
         (entry_kind = 'REVERSAL' AND reverses_entry_id IS NOT NULL)
+    )
+);
+
+CREATE TABLE IF NOT EXISTS expense_allocations (
+    entry_id          TEXT NOT NULL REFERENCES expense_entries(entry_id),
+    member_id         TEXT NOT NULL REFERENCES group_members(member_id),
+    share_minor       BIGINT NOT NULL,
+    remainder_applied BOOLEAN NOT NULL DEFAULT FALSE,
+    basis_points      INTEGER,
+    PRIMARY KEY (entry_id, member_id)
+);
+
+CREATE TABLE IF NOT EXISTS idempotency_receipts (
+    idempotency_key TEXT PRIMARY KEY CHECK (char_length(idempotency_key) BETWEEN 16 AND 128),
+    request_sha256  CHAR(64) NOT NULL,
+    status_code     INTEGER NOT NULL,
+    response_json   JSONB NOT NULL,
+    created_at      TIMESTAMPTZ NOT NULL DEFAULT NOW()
