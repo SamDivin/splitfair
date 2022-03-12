@@ -113,3 +113,119 @@ export class SplitFairPgRepository {
     currency: CurrencyCode;
     members: string[];
   }): Promise<{ groupId: string; members: MemberSeat[]; replayed: boolean }> {
+    const reqHash = hashPayload({
+      op: 'CREATE_GROUP',
+      name: params.name,
+      currency: params.currency,
+      members: params.members,
+    });
+
+    const cached = await this.checkIdempotency<{
+      groupId: string;
+      members: MemberSeat[];
+    }>(params.idempotencyKey, reqHash);
+    if (cached) {
+      return { ...cached, replayed: true };
+    }
+
+    const groupId = `grp_${crypto.randomBytes(6).toString('hex')}`;
+    const seats: MemberSeat[] = [];
+
+    await this.db.exec('BEGIN');
+    try {
+      await this.db.query(
+        'INSERT INTO expense_groups (group_id, name, currency) VALUES ($1, $2, $3)',
+        [groupId, params.name, params.currency]
+      );
+
+      for (let i = 0; i < params.members.length; i += 1) {
+        const memberId = `mem_${crypto.randomBytes(5).toString('hex')}`;
+        const displayName = params.members[i]!;
+        await this.db.query(
+          'INSERT INTO group_members (member_id, group_id, display_name, seat_index) VALUES ($1, $2, $3, $4)',
+          [memberId, groupId, displayName, i]
+        );
+        seats.push({ memberId, displayName, seatIndex: i });
+      }
+
+      const payloadToStore = { groupId, members: seats };
+      await this.saveIdempotency(params.idempotencyKey, reqHash, 201, payloadToStore);
+      await this.db.exec('COMMIT');
+      return { ...payloadToStore, replayed: false };
+    } catch (err) {
+      await this.db.exec('ROLLBACK');
+      throw err;
+    }
+  }
+
+  public async postExpense(params: {
+    groupId: string;
+    idempotencyKey: string;
+    correlationId: string;
+    input: PostExpenseInput;
+  }): Promise<{ entryId: string; replayed: boolean; audit: GroupAuditReport }> {
+    const reqHash = hashPayload({
+      op: 'POST_EXPENSE',
+      groupId: params.groupId,
+      input: params.input,
+    });
+
+    const cached = await this.checkIdempotency<{ entryId: string }>(
+      params.idempotencyKey,
+      reqHash
+    );
+    if (cached) {
+      const audit = await this.getGroupAudit(params.groupId);
+      return { entryId: cached.entryId, replayed: true, audit };
+    }
+
+    const seats = await this.getGroupSeats(params.groupId);
+    if (seats.length === 0) {
+      throw new Error('ERR_GROUP_NOT_FOUND');
+    }
+    if (!seats.some((s) => s.memberId === params.input.payerMemberId)) {
+      throw new Error('ERR_UNKNOWN_PAYER');
+    }
+
+    const seqRes = await this.db.query<{ next_seq: number }>(
+      'SELECT COALESCE(MAX(sequence_no), 0) + 1 AS next_seq FROM expense_entries WHERE group_id = $1',
+      [params.groupId]
+    );
+    const sequenceNo = Number(seqRes.rows[0]?.next_seq ?? 1);
+
+    const allocations = allocateExpenseShares({
+      amountMinor: params.input.amountMinor,
+      split: params.input.split,
+      memberSeats: seats,
+      sequenceNo,
+    });
+
+    const entryId = `exp_${crypto.randomBytes(6).toString('hex')}`;
+
+    await this.db.exec('BEGIN');
+    try {
+      await this.db.query(
+        `INSERT INTO expense_entries
+          (entry_id, group_id, sequence_no, entry_kind, description, payer_member_id, amount_minor, split_mode, correlation_id)
+         VALUES ($1, $2, $3, 'EXPENSE', $4, $5, $6, $7, $8)`,
+        [
+          entryId,
+          params.groupId,
+          sequenceNo,
+          params.input.description,
+          params.input.payerMemberId,
+          params.input.amountMinor,
+          params.input.split.mode,
+          params.correlationId,
+        ]
+      );
+
+      for (const alloc of allocations) {
+        await this.db.query(
+          `INSERT INTO expense_allocations
+            (entry_id, member_id, share_minor, remainder_applied, basis_points)
+           VALUES ($1, $2, $3, $4, $5)`,
+          [
+            entryId,
+            alloc.memberId,
+            alloc.shareMinor,
