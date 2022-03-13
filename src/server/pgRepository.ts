@@ -229,3 +229,118 @@ export class SplitFairPgRepository {
             entryId,
             alloc.memberId,
             alloc.shareMinor,
+            alloc.remainderApplied,
+            alloc.basisPoints ?? null,
+          ]
+        );
+      }
+
+      await this.saveIdempotency(params.idempotencyKey, reqHash, 201, { entryId });
+      await this.db.exec('COMMIT');
+    } catch (err) {
+      await this.db.exec('ROLLBACK');
+      throw err;
+    }
+
+    const audit = await this.getGroupAudit(params.groupId);
+    return { entryId, replayed: false, audit };
+  }
+
+  public async reverseExpense(params: {
+    groupId: string;
+    targetEntryId: string;
+    reason: string;
+    idempotencyKey: string;
+    correlationId: string;
+  }): Promise<{ reversalEntryId: string; replayed: boolean; audit: GroupAuditReport }> {
+    const reqHash = hashPayload({
+      op: 'REVERSE_EXPENSE',
+      groupId: params.groupId,
+      targetEntryId: params.targetEntryId,
+      reason: params.reason,
+    });
+
+    const cached = await this.checkIdempotency<{ reversalEntryId: string }>(
+      params.idempotencyKey,
+      reqHash
+    );
+    if (cached) {
+      const audit = await this.getGroupAudit(params.groupId);
+      return { reversalEntryId: cached.reversalEntryId, replayed: true, audit };
+    }
+
+    const origRes = await this.db.query<{
+      entry_id: string;
+      entry_kind: string;
+      description: string;
+      payer_member_id: string;
+      amount_minor: string;
+    }>(
+      'SELECT entry_id, entry_kind, description, payer_member_id, amount_minor FROM expense_entries WHERE entry_id = $1 AND group_id = $2',
+      [params.targetEntryId, params.groupId]
+    );
+    const orig = origRes.rows[0];
+    if (!orig) throw new Error('ERR_ENTRY_NOT_FOUND');
+    if (orig.entry_kind !== 'EXPENSE') throw new Error('ERR_CANNOT_REVERSE_REVERSAL');
+
+    const allocRes = await this.db.query<{
+      member_id: string;
+      share_minor: string;
+    }>('SELECT member_id, share_minor FROM expense_allocations WHERE entry_id = $1', [
+      params.targetEntryId,
+    ]);
+
+    const seqRes = await this.db.query<{ next_seq: number }>(
+      'SELECT COALESCE(MAX(sequence_no), 0) + 1 AS next_seq FROM expense_entries WHERE group_id = $1',
+      [params.groupId]
+    );
+    const sequenceNo = Number(seqRes.rows[0]?.next_seq ?? 1);
+    const reversalEntryId = `rev_${crypto.randomBytes(6).toString('hex')}`;
+
+    await this.db.exec('BEGIN');
+    try {
+      await this.db.query(
+        `INSERT INTO expense_entries
+          (entry_id, group_id, sequence_no, entry_kind, description, payer_member_id, amount_minor, split_mode, reverses_entry_id, correlation_id)
+         VALUES ($1, $2, $3, 'REVERSAL', $4, $5, $6, 'REVERSAL', $7, $8)`,
+        [
+          reversalEntryId,
+          params.groupId,
+          sequenceNo,
+          `Reversal of ${orig.description}: ${params.reason}`,
+          orig.payer_member_id,
+          -Number(orig.amount_minor),
+          orig.entry_id,
+          params.correlationId,
+        ]
+      );
+
+      for (const a of allocRes.rows) {
+        await this.db.query(
+          `INSERT INTO expense_allocations (entry_id, member_id, share_minor, remainder_applied)
+           VALUES ($1, $2, $3, FALSE)`,
+          [reversalEntryId, a.member_id, -Number(a.share_minor)]
+        );
+      }
+
+      await this.saveIdempotency(params.idempotencyKey, reqHash, 201, { reversalEntryId });
+      await this.db.exec('COMMIT');
+    } catch (err) {
+      await this.db.exec('ROLLBACK');
+      throw err;
+    }
+
+    const audit = await this.getGroupAudit(params.groupId);
+    return { reversalEntryId, replayed: false, audit };
+  }
+
+  public async getGroupAudit(groupId: string): Promise<GroupAuditReport> {
+    const grpRes = await this.db.query<{
+      group_id: string;
+      name: string;
+      currency: CurrencyCode;
+    }>('SELECT group_id, name, currency FROM expense_groups WHERE group_id = $1', [groupId]);
+    const grp = grpRes.rows[0];
+    if (!grp) throw new Error('ERR_GROUP_NOT_FOUND');
+
+    const seats = await this.getGroupSeats(groupId);
