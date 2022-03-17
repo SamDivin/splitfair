@@ -1,0 +1,94 @@
+:root {
+  --surface: #f7f9fb;
+  --surface-low: #f2f4f6;
+  --surface-card: #ffffff;
+  --surface-high: #e6e8ea;
+  --dark-container: #131b2e;
+  --ink: #191c1e;
+  --muted: #45464d;
+  --border: #dfe2e5;
+  --emerald: #006c4e;
+  --emerald-bg: #97f5cc;
+  --emerald-text: #00513a;
+  --crimson: #ba1a1a;
+  --crimson-bg: #ffdad6;
+  --crimson-text: #93000a;
+  --mono: ui-monospace, "JetBrains Mono", SFMono-Regular, Menlo, monospace;
+}
+
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, "Inter", "Segoe UI", sans-serif;
+  background: var(--surface);
+  color: var(--ink);
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+/* Neo-Ledger Top Navigation */
+.sf-topbar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(248, 250, 252, 0.9);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+}
+.sf-topbar-inner {
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 0.75rem 1.25rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+.sf-brand { display: flex; align-items: center; gap: 0.65rem; }
+.sf-brand-icon {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  background: #000;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--mono);
+  font-weight: 900;
+}
+.sf-brand-name { font-size: 1.05rem; font-weight: 900; letter-spacing: -0.02em; }
+.sf-brand-tag {
+  font-family: var(--mono);
+  font-size: 0.68rem;
+  padding: 0.15rem 0.45rem;
+  border-radius: 5px;
+  background: var(--surface-high);
+  color: var(--muted);
+}
+
+.sf-invariant-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(151, 245, 204, 0.45);
+  border: 1px solid rgba(0, 108, 78, 0.25);
+  color: var(--emerald-text);
+  font-family: var(--mono);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+.sf-locale-seg {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: 8px;
+  background: var(--surface-high);
+}
+.sf-loc-btn {
+  min-height: 28px;
+  padding: 0.15rem 0.55rem;
