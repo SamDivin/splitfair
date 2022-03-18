@@ -187,3 +187,97 @@ body {
 }
 
 .sf-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border);
+  border-radius: 14px;
+  padding: 1.35rem;
+}
+.sf-card h2 { margin: 0 0 0.25rem; font-size: 1.1rem; font-weight: 800; }
+.sf-card-sub { margin: 0 0 1.1rem; font-size: 0.8rem; color: var(--muted); }
+
+/* Neo-Ledger Amount Input & Presets */
+.sf-amount-box {
+  background: var(--surface-low);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  margin-bottom: 0.9rem;
+}
+.sf-amount-input-row { display: flex; align-items: baseline; gap: 0.5rem; }
+.sf-currency-prefix { font-family: var(--mono); font-size: 1rem; font-weight: 800; color: var(--muted); }
+.sf-big-input {
+  width: 100%;
+  border: none;
+  background: transparent;
+  font-family: var(--mono);
+  font-size: 1.65rem;
+  font-weight: 800;
+  color: var(--ink);
+  outline: none;
+}
+.sf-preset-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.55rem; }
+.sf-preset-chip {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  font-weight: 700;
+  padding: 0.22rem 0.55rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #fff;
+  cursor: pointer;
+}
+
+.sf-form-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.85rem;
+  margin-bottom: 0.95rem;
+}
+@media (min-width: 640px) { .sf-form-grid { grid-template-columns: 1fr 1fr; } }
+.sf-field { display: flex; flex-direction: column; gap: 0.3rem; }
+.sf-field label { font-size: 0.74rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+.sf-field input, .sf-field select {
+  min-height: 42px;
+  padding: 0.45rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-low);
+  font-size: 0.9rem;
+}
+
+/* Segmented Split Mode Switcher */
+.sf-mode-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  padding: 4px;
+  border-radius: 10px;
+  background: var(--surface-low);
+  margin-bottom: 0.9rem;
+}
+.sf-mode-tab {
+  min-height: 36px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  font-size: 0.76rem;
+  font-weight: 800;
+  color: var(--muted);
+  cursor: pointer;
+}
+.sf-mode-tab.active { background: #fff; color: #000; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
+
+.sf-check-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 0.5rem; margin-bottom: 1rem; }
+.sf-check-chip {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.6rem 0.75rem;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-low);
+  font-size: 0.82rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sf-bps-grid { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1rem; }
