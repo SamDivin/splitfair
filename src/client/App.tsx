@@ -122,3 +122,128 @@ export function App(): React.ReactElement {
         body: JSON.stringify({
           description: description.trim() || 'Shared Group Expense',
           payerMemberId,
+          amountMinor,
+          split: splitPayload,
+        }),
+      });
+      const data = (await res.json()) as {
+        audit?: GroupAuditReport;
+        message?: string;
+        issues?: string[];
+      };
+      if (!res.ok || !data.audit) {
+        setErrorMsg(data.issues?.join(', ') || data.message || 'Validation failed.');
+        return;
+      }
+      setAudit(data.audit);
+      setDescription('');
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function handleReverse(entryId: string): Promise<void> {
+    if (!groupId) return;
+    setSubmitting(true);
+    setErrorMsg(null);
+    try {
+      const res = await fetch(`./api/groups/${groupId}/expenses/${entryId}/reverse`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Idempotency-Key': createIdemKey(),
+        },
+        body: JSON.stringify({ reason: 'Group audit correction' }),
+      });
+      const data = (await res.json()) as { audit?: GroupAuditReport; message?: string };
+      if (res.ok && data.audit) {
+        setAudit(data.audit);
+      } else {
+        setErrorMsg(data.message ?? 'Cannot reverse entry.');
+      }
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  const reversedTargetIds = new Set(
+    (audit?.entries ?? [])
+      .filter((e) => e.reversesEntryId !== null)
+      .map((e) => e.reversesEntryId as string)
+  );
+
+  const memberNameMap = new Map<string, string>();
+  for (const m of audit?.memberBalances ?? []) {
+    memberNameMap.set(m.memberId, m.displayName);
+  }
+
+  const netSum = (audit?.memberBalances ?? []).reduce((acc, m) => acc + m.netMinor, 0);
+
+  return (
+    <div>
+      <header className="sf-topbar">
+        <div className="sf-topbar-inner">
+          <div className="sf-brand">
+            <div className="sf-brand-icon" aria-hidden="true">∑</div>
+            <div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '0.45rem' }}>
+                <span className="sf-brand-name">{t.title}</span>
+                <span className="sf-brand-tag">NEO-LEDGER · MAR 2022</span>
+              </div>
+              <div style={{ fontSize: '0.74rem', color: 'var(--muted)' }}>{t.subtitle}</div>
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '0.65rem', flexWrap: 'wrap' }}>
+            {audit && (
+              <div className="sf-invariant-pill" role="status">
+                <span>● ∑(Net Balances) ≡ {netSum} {audit.currency}</span>
+              </div>
+            )}
+            <div className="sf-locale-seg" role="group" aria-label="Language">
+              {LOCALES.map((loc) => (
+                <button
+                  key={loc}
+                  type="button"
+                  className={`sf-loc-btn ${locale === loc ? 'active' : ''}`}
+                  aria-pressed={locale === loc}
+                  onClick={() => setLocale(loc)}
+                >
+                  {loc.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+      </header>
+
+      {audit && (
+        <main className="sf-container">
+          <section aria-label="Member Share Equilibrium">
+            <div className="sf-hero-row" style={{ marginBottom: '0.85rem' }}>
+              <div>
+                <div className="sf-kicker">{audit.groupName}</div>
+                <h1 className="sf-hero-title">{t.balancesTitle}</h1>
+              </div>
+              <span className="sf-brand-tag">{t.zeroLossBadge}</span>
+            </div>
+
+            <div className="sf-member-grid">
+              {audit.memberBalances.map((mb) => {
+                const stateCls = mb.netMinor > 0 ? 'pos' : mb.netMinor < 0 ? 'neg' : 'zero';
+                const stateLabel = mb.netMinor > 0 ? 'Surplus' : mb.netMinor < 0 ? 'Deficit' : 'Balanced';
+                return (
+                  <article key={mb.memberId} className="sf-member-card">
+                    <div className="sf-member-head">
+                      <span className="sf-member-name">{mb.displayName}</span>
+                      <span className={`sf-status-tag ${stateCls}`}>{stateLabel}</span>
+                    </div>
+                    <div className="sf-stat-row">
+                      <span>{t.paidCol}</span>
+                      <span className="tabular">{formatMinorUnits(mb.paidMinor, audit.currency)}</span>
+                    </div>
+                    <div className="sf-stat-row">
+                      <span>{t.owedCol}</span>
+                      <span className="tabular">{formatMinorUnits(mb.owedMinor, audit.currency)}</span>
+                    </div>
+                    <div className="sf-net-row">
