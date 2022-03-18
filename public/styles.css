@@ -281,3 +281,98 @@ body {
   cursor: pointer;
 }
 .sf-bps-grid { display: flex; flex-direction: column; gap: 0.45rem; margin-bottom: 1rem; }
+.sf-bps-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.sf-bps-row input { width: 130px; min-height: 36px; padding: 0.3rem 0.6rem; border-radius: 6px; border: 1px solid var(--border); font-family: var(--mono); text-align: right; }
+
+.sf-btn-ink {
+  width: 100%;
+  min-height: 46px;
+  border: none;
+  border-radius: 10px;
+  background: #000;
+  color: #fff;
+  font-size: 0.9rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sf-error { padding: 0.7rem 0.9rem; border-radius: 8px; background: var(--crimson-bg); color: var(--crimson-text); font-size: 0.82rem; font-weight: 700; margin-bottom: 0.85rem; }
+
+/* Greedy Minimized Settlement Optimizer + Dark Proof Card */
+.sf-tx-list { display: flex; flex-direction: column; gap: 0.65rem; }
+.sf-tx-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 10px;
+  background: var(--surface-low);
+  border: 1px solid var(--border);
+}
+.sf-avatars { display: inline-flex; align-items: center; gap: 0.35rem; margin-right: 0.5rem; }
+.sf-monogram {
+  width: 28px;
+  height: 28px;
+  border-radius: 999px;
+  background: var(--dark-container);
+  color: #fff;
+  font-size: 0.68rem;
+  font-weight: 800;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sf-monogram.to { background: var(--emerald); }
+.sf-tx-amt {
+  font-family: var(--mono);
+  font-weight: 900;
+  font-size: 0.92rem;
+  padding: 0.25rem 0.6rem;
+  border-radius: 6px;
+  background: #fff;
+  border: 1px solid var(--border);
+}
+
+.sf-dark-proof {
+  margin-top: 1rem;
+  background: var(--dark-container);
+  color: #fff;
+  border-radius: 12px;
+  padding: 1.1rem;
+}
+.sf-dark-proof h3 { margin: 0 0 0.4rem; font-size: 0.86rem; color: #97f5cc; font-family: var(--mono); }
+.sf-dark-proof p { margin: 0; font-size: 0.78rem; color: #cbd5e1; line-height: 1.5; }
+
+/* Immutable Ledger */
+.sf-journal { display: flex; flex-direction: column; gap: 0.65rem; margin-top: 0.85rem; }
+.sf-entry {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 0.85rem 1rem;
+  background: var(--surface-low);
+}
+.sf-entry.reversal { border-left: 4px solid var(--crimson); background: #fff8f7; }
+.sf-entry-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 0.5rem; }
+.sf-seq { font-family: var(--mono); font-size: 0.75rem; font-weight: 800; color: var(--muted); }
+.sf-rev-tag { margin-left: 0.45rem; padding: 0.12rem 0.45rem; border-radius: 4px; background: var(--crimson-bg); color: var(--crimson-text); font-size: 0.68rem; font-weight: 800; }
+.sf-entry-meta { font-size: 0.76rem; color: var(--muted); margin-top: 0.15rem; }
+.sf-entry-right { display: flex; align-items: center; gap: 0.6rem; }
+.sf-btn-reverse {
+  padding: 0.28rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--crimson);
+  background: #fff;
+  color: var(--crimson);
+  font-size: 0.74rem;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sf-alloc-chips { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 0.6rem; }
+.sf-alloc-chip {
+  font-family: var(--mono);
+  font-size: 0.72rem;
+  padding: 0.18rem 0.5rem;
+  border-radius: 5px;
+  background: #fff;
+  border: 1px solid var(--border);
+}
