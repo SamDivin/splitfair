@@ -12,3 +12,8 @@ await esbuild.build({
   target: ['es2020'],
   outfile: path.resolve(__dirname, '../public/bundle.js'),
   define: {
+    'process.env.NODE_ENV': '"production"',
+  },
+});
+
+console.log('[SplitFair] Built public/bundle.js');
