@@ -371,3 +371,128 @@ export function App(): React.ReactElement {
                   </div>
                 ) : (
                   <div className="sf-bps-grid">
+                    {audit.memberBalances.map((m) => (
+                      <div key={m.memberId} className="sf-bps-row">
+                        <label htmlFor={`share-${m.memberId}`} style={{ fontSize: '0.84rem', fontWeight: 700 }}>
+                          {m.displayName}
+                        </label>
+                        <input
+                          id={`share-${m.memberId}`}
+                          type="text"
+                          inputMode="numeric"
+                          value={customValues[m.memberId] ?? '0'}
+                          onChange={(e) =>
+                            setCustomValues((prev) => ({
+                              ...prev,
+                              [m.memberId]: e.target.value.replace(/[^\d]/g, ''),
+                            }))
+                          }
+                        />
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                <button type="submit" className="sf-btn-ink" disabled={submitting}>
+                  {t.postBtn}
+                </button>
+              </form>
+            </section>
+
+            <aside className="sf-card">
+              <h2>{t.settlementsTitle}</h2>
+              <p className="sf-card-sub">
+                Greedy max-debtor to max-creditor pairing minimizing total MoMo transfers.
+              </p>
+
+              {audit.minimumTransfers.length === 0 ? (
+                <p style={{ fontWeight: 700, color: 'var(--emerald)' }}>{t.allSettled}</p>
+              ) : (
+                <div className="sf-tx-list">
+                  {audit.minimumTransfers.map((tx) => (
+                    <div key={tx.stepNumber} className="sf-tx-card">
+                      <div>
+                        <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '0.3rem' }}>
+                          <span className="sf-avatars" aria-hidden="true">
+                            <span className="sf-monogram">{initialsOf(tx.fromName)}</span>
+                            <span>→</span>
+                            <span className="sf-monogram to">{initialsOf(tx.toName)}</span>
+                          </span>
+                          <strong>{tx.fromName}</strong> → <strong>{tx.toName}</strong>
+                        </div>
+                        <div style={{ fontSize: '0.74rem', color: 'var(--muted)', marginTop: '0.2rem' }}>
+                          {tx.explanation}
+                        </div>
+                      </div>
+                      <span className="sf-tx-amt">
+                        {formatMinorUnits(tx.amountMinor, audit.currency)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="sf-dark-proof">
+                <h3>✓ BigInt Zero-Loss Proof &amp; PL/pgSQL Guard</h3>
+                <p>
+                  IEEE-754 floats are banned. Every expense allocation satisfies{' '}
+                  <code>∑(shares) == amount_minor</code>, and PostgreSQL trigger{' '}
+                  <code>trg_immutable_ledger</code> blocks UPDATE/DELETE on confirmed rows.
+                </p>
+              </div>
+            </aside>
+          </div>
+
+          <section className="sf-card">
+            <h2>{t.auditTrailTitle}</h2>
+            <div className="sf-journal">
+              {[...audit.entries].reverse().map((entry) => {
+                const isReversal = entry.entryKind === 'REVERSAL';
+                const alreadyReversed = reversedTargetIds.has(entry.entryId);
+                return (
+                  <article key={entry.entryId} className={`sf-entry ${isReversal ? 'reversal' : ''}`}>
+                    <div className="sf-entry-head">
+                      <div>
+                        <span className="sf-seq">#{entry.sequenceNo}</span>{' '}
+                        <strong>{entry.description}</strong>
+                        {isReversal && <span className="sf-rev-tag">{t.reversedTag}</span>}
+                        <div className="sf-entry-meta">
+                          Paid by <strong>{memberNameMap.get(entry.payerMemberId)}</strong> · Mode:{' '}
+                          <code>{entry.splitMode}</code>
+                        </div>
+                      </div>
+                      <div className="sf-entry-right">
+                        <strong className="tabular">
+                          {formatMinorUnits(entry.amountMinor, audit.currency)}
+                        </strong>
+                        {!isReversal && !alreadyReversed && (
+                          <button
+                            type="button"
+                            className="sf-btn-reverse"
+                            disabled={submitting}
+                            onClick={() => void handleReverse(entry.entryId)}
+                          >
+                            {t.reverseBtn}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <div className="sf-alloc-chips">
+                      {entry.allocations.map((a) => (
+                        <span key={a.memberId} className="sf-alloc-chip">
+                          {memberNameMap.get(a.memberId)}:{' '}
+                          <strong>{formatMinorUnits(a.shareMinor, audit.currency)}</strong>
+                          {a.remainderApplied ? ` (${t.remainderBadge})` : ''}
+                        </span>
+                      ))}
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+        </main>
+      )}
+    </div>
+  );
+}
