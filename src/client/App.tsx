@@ -247,3 +247,127 @@ export function App(): React.ReactElement {
                       <span className="tabular">{formatMinorUnits(mb.owedMinor, audit.currency)}</span>
                     </div>
                     <div className="sf-net-row">
+                      <span style={{ fontSize: '0.72rem', fontWeight: 800, color: 'var(--muted)' }}>
+                        {t.netCol}
+                      </span>
+                      <span className={`sf-net-val ${stateCls}`}>
+                        {mb.netMinor > 0 ? '+' : ''}
+                        {formatMinorUnits(mb.netMinor, audit.currency)}
+                      </span>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </section>
+
+          <div className="sf-workspace">
+            <section className="sf-card">
+              <h2>{t.addExpenseTitle}</h2>
+              <p className="sf-card-sub">
+                Exact integer minor-unit arithmetic with deterministic largest-remainder tie-breaking.
+              </p>
+
+              {errorMsg && (
+                <div className="sf-error" role="alert">
+                  {errorMsg}
+                </div>
+              )}
+
+              <form onSubmit={handlePostExpense}>
+                <div className="sf-amount-box">
+                  <label
+                    htmlFor="sf-amount"
+                    style={{ fontSize: '0.7rem', fontWeight: 800, color: 'var(--muted)', textTransform: 'uppercase' }}
+                  >
+                    {t.amountLabel(audit.currency)}
+                  </label>
+                  <div className="sf-amount-input-row">
+                    <span className="sf-currency-prefix">{audit.currency}</span>
+                    <input
+                      id="sf-amount"
+                      type="text"
+                      inputMode="numeric"
+                      className="sf-big-input"
+                      value={amountText}
+                      onChange={(e) => setAmountText(e.target.value.replace(/[^\d]/g, ''))}
+                    />
+                  </div>
+                  <div className="sf-preset-row">
+                    {['15000', '50000', '125000', '250000'].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        className="sf-preset-chip"
+                        onClick={() => setAmountText(preset)}
+                      >
+                        {Number(preset).toLocaleString()} {audit.currency}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="sf-form-grid">
+                  <div className="sf-field">
+                    <label htmlFor="sf-desc">{t.descLabel}</label>
+                    <input
+                      id="sf-desc"
+                      type="text"
+                      required
+                      placeholder="e.g. Musanze Bus / CashPower"
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                    />
+                  </div>
+
+                  <div className="sf-field">
+                    <label htmlFor="sf-payer">{t.payerLabel}</label>
+                    <select
+                      id="sf-payer"
+                      value={payerMemberId}
+                      onChange={(e) => setPayerMemberId(e.target.value)}
+                    >
+                      {audit.memberBalances.map((m) => (
+                        <option key={m.memberId} value={m.memberId}>
+                          {m.displayName}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                <div className="sf-mode-tabs" role="tablist" aria-label={t.modeLabel}>
+                  {(['EQUAL', 'PERCENT_BPS', 'EXACT'] as const).map((m) => (
+                    <button
+                      key={m}
+                      type="button"
+                      role="tab"
+                      aria-selected={splitMode === m}
+                      className={`sf-mode-tab ${splitMode === m ? 'active' : ''}`}
+                      onClick={() => setSplitMode(m)}
+                    >
+                      {t.modes[m]}
+                    </button>
+                  ))}
+                </div>
+
+                {splitMode === 'EQUAL' ? (
+                  <div className="sf-check-grid">
+                    {audit.memberBalances.map((m) => (
+                      <label key={m.memberId} className="sf-check-chip">
+                        <input
+                          type="checkbox"
+                          checked={Boolean(selectedParticipants[m.memberId])}
+                          onChange={(e) =>
+                            setSelectedParticipants((prev) => ({
+                              ...prev,
+                              [m.memberId]: e.target.checked,
+                            }))
+                          }
+                        />
+                        <span>{m.displayName}</span>
+                      </label>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="sf-bps-grid">
