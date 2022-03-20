@@ -96,3 +96,36 @@ describe('SplitFair Zero-Penny-Loss Proof (1,000 Randomized Multi-Party Splits)'
           allocations,
         });
       }
+
+      const audit = computeGroupAuditReport({
+        groupId: `grp_${trial}`,
+        groupName: `Trial ${trial}`,
+        currency: 'USD',
+        members: seats,
+        entries,
+      });
+
+      // Invariant 2: Net balances across group sum to exact zero
+      expect(audit.netConservationSumMinor).toBe(0);
+
+      // Invariant 3: Minimum transfers bounded by N - 1
+      expect(audit.minimumTransfers.length).toBeLessThanOrEqual(memberCount - 1);
+
+      // Invariant 4: Executing minimumTransfers brings every participant's balance to exact 0
+      const postSettlement = new Map<string, number>();
+      for (const mb of audit.memberBalances) {
+        postSettlement.set(mb.memberId, mb.netMinor);
+      }
+      for (const tx of audit.minimumTransfers) {
+        expect(tx.amountMinor).toBeGreaterThan(0);
+        // Debtor pays (+amount toward zero), creditor receives (-amount toward zero)
+        postSettlement.set(tx.fromMemberId, postSettlement.get(tx.fromMemberId)! + tx.amountMinor);
+        postSettlement.set(tx.toMemberId, postSettlement.get(tx.toMemberId)! - tx.amountMinor);
+      }
+
+      for (const finalNet of postSettlement.values()) {
+        expect(finalNet).toBe(0);
+      }
+    }
+  });
+});
