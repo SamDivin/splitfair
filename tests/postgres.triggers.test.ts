@@ -36,3 +36,22 @@ describe('SplitFair PostgreSQL Append-Only Triggers & Reversal Integrity', () =>
 
     const posted = await repo.postExpense({
       groupId: grp.groupId,
+      idempotencyKey: 'sf-pg-test-exp-0001',
+      correlationId: 'corr_pg_1',
+      input: {
+        description: 'REG CashPower Electricity Token',
+        payerMemberId: grp.members[0]!.memberId,
+        amountMinor: 10_000,
+        split: {
+          mode: 'EQUAL',
+          participantMemberIds: grp.members.map((m) => m.memberId),
+        },
+      },
+    });
+    expect(posted.audit.totalSpendMinor).toBe(10_000);
+
+    const reversed = await repo.reverseExpense({
+      groupId: grp.groupId,
+      targetEntryId: posted.entryId,
+      reason: 'Entered wrong meter amount',
+      idempotencyKey: 'sf-pg-test-rev-0001',
