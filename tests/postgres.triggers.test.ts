@@ -17,3 +17,22 @@ describe('SplitFair PostgreSQL Append-Only Triggers & Reversal Integrity', () =>
     await expect(
       repo.db.query('DELETE FROM expense_entries WHERE entry_id = $1', [firstEntryId])
     ).rejects.toThrow(/Append-only violation/);
+
+    await expect(
+      repo.db.query('UPDATE expense_allocations SET share_minor = 0 WHERE entry_id = $1', [
+        firstEntryId,
+      ])
+    ).rejects.toThrow(/Append-only violation/);
+  });
+
+  it('zeros out net effect via linked REVERSAL entry and blocks double-reversal of the same bill', async () => {
+    const repo = await SplitFairPgRepository.create(false);
+    const grp = await repo.createGroup({
+      idempotencyKey: 'sf-pg-test-grp-0001',
+      name: 'Kigali Shared House',
+      currency: 'RWF',
+      members: ['Alice', 'Bruno', 'Chantal'],
+    });
+
+    const posted = await repo.postExpense({
+      groupId: grp.groupId,
