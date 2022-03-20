@@ -12,3 +12,4 @@
 | 61 | 2022-03-20 09:43 | Merge feature branch: optimize hot-path memory layout and batch throughput |
 | 68 | 2022-03-20 11:53 | Merge feature branch: ensure keyboard tab order and ARIA live-region announcements |
 | 74 | 2022-03-20 14:50 | Merge feature branch: define strict Zod validation rules and boundary constraints |
+| 82 | 2022-03-20 21:00 | Merge feature branch: strip unknown payload fields and cap JSON body at 16KB |
