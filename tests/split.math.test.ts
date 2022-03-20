@@ -30,3 +30,36 @@ describe('SplitFair Zero-Penny-Loss Proof (1,000 Randomized Multi-Party Splits)'
 
       const billCount = 1 + Math.floor(rng() * 5);
       const entries: LedgerEntryView[] = [];
+
+      for (let seq = 1; seq <= billCount; seq += 1) {
+        const amountMinor = 1 + Math.floor(rng() * 9_999_999);
+        const payerIdx = Math.floor(rng() * memberCount);
+        const usePercent = rng() > 0.5;
+
+        let allocations;
+        if (!usePercent) {
+          // Random subset of at least 1 participant
+          const subset = seats.filter(() => rng() > 0.25);
+          const participants = subset.length > 0 ? subset : [seats[0]!];
+          allocations = allocateExpenseShares({
+            amountMinor,
+            sequenceNo: seq,
+            memberSeats: seats,
+            split: {
+              mode: 'EQUAL',
+              participantMemberIds: participants.map((p) => p.memberId),
+            },
+          });
+        } else {
+          // Random basis points summing to exact 10,000
+          const rawWeights = seats.map(() => Math.floor(rng() * 1000) + 1);
+          const rawSum = rawWeights.reduce((a, b) => a + b, 0);
+          let assigned = 0;
+          const bpsShares = seats.map((s, idx) => {
+            if (idx === seats.length - 1) {
+              return { memberId: s.memberId, basisPoints: 10_000 - assigned };
+            }
+            const bps = Math.floor((rawWeights[idx]! * 10_000) / rawSum);
+            assigned += bps;
+            return { memberId: s.memberId, basisPoints: bps };
+          });
