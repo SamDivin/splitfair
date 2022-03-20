@@ -3,3 +3,9 @@ services:
     image: postgres:16-alpine
     environment:
       POSTGRES_USER: splitfair
+      POSTGRES_PASSWORD: splitfair_local_dev
+      POSTGRES_DB: splitfair
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
