@@ -28,3 +28,13 @@ npm install
 npm run build
 npm run typecheck
 npm test          # Runs 1,000-split math proof + real PostgreSQL trigger & security tests
+npm start         # Starts on http://0.0.0.0:4003
+```
+
+### Run Security & PostgreSQL Trigger Attack Suites
+```bash
+npx vitest run tests/postgres.triggers.test.ts tests/security.adversarial.test.ts
+```
+
+## 4. Trade-Offs & Known Limitations
+- **Single Currency per Group**: Each group ledger enforces one currency (`RWF`, `USD`, or `EUR`) so settlement proofs never depend on fluctuating exchange rates. High-precision multi-currency conversion arrives in Month 06 (`UnitCraft`).
