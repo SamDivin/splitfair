@@ -79,3 +79,31 @@ describe('SplitFair Adversarial API Security Suite', () => {
     expect(replay.body.entryId).toBe(first.body.entryId);
 
     const tampered = await request(app)
+      .post(`/api/groups/${groupId}/expenses`)
+      .set('Idempotency-Key', idemKey)
+      .send({ ...validPayload, amountMinor: 90_000 });
+    expect(tampered.status).toBe(422);
+    expect(tampered.body.error).toBe('IDEMPOTENCY_KEY_PAYLOAD_MISMATCH');
+  });
+
+  it('blocks prototype pollution and oversized >16KB payloads', async () => {
+    const { app } = await createApp({ seedDefault: false });
+
+    const protoRes = await request(app)
+      .post('/api/groups')
+      .set('Content-Type', 'application/json')
+      .set('Idempotency-Key', 'sf-adv-proto-0001')
+      .send('{"name":"Hack","currency":"RWF","members":["A","B"],"__proto__":{"admin":true}}');
+    expect(protoRes.status).toBe(400);
+
+    const largeRes = await request(app)
+      .post('/api/groups')
+      .set('Idempotency-Key', 'sf-adv-large-0002')
+      .send({
+        name: 'X'.repeat(20_000),
+        currency: 'RWF',
+        members: ['Alice', 'Bob'],
+      });
+    expect(largeRes.status).toBe(413);
+  });
+});
