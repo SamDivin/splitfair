@@ -52,3 +52,30 @@ describe('SplitFair Adversarial API Security Suite', () => {
     const groupId = groupsRes.body.groups[0].groupId as string;
     const auditRes = await request(app).get(`/api/groups/${groupId}/audit`);
     const members = auditRes.body.audit.memberBalances as { memberId: string }[];
+
+    const idemKey = 'sf-adv-idem-expense-0001';
+    const validPayload = {
+      description: 'Fuel Contribution',
+      payerMemberId: members[0]!.memberId,
+      amountMinor: 30_000,
+      split: {
+        mode: 'EQUAL',
+        participantMemberIds: [members[0]!.memberId, members[1]!.memberId, members[2]!.memberId],
+      },
+    };
+
+    const first = await request(app)
+      .post(`/api/groups/${groupId}/expenses`)
+      .set('Idempotency-Key', idemKey)
+      .send(validPayload);
+    expect(first.status).toBe(201);
+
+    const replay = await request(app)
+      .post(`/api/groups/${groupId}/expenses`)
+      .set('Idempotency-Key', idemKey)
+      .send(validPayload);
+    expect(replay.status).toBe(200);
+    expect(replay.body.replayed).toBe(true);
+    expect(replay.body.entryId).toBe(first.body.entryId);
+
+    const tampered = await request(app)
