@@ -63,3 +63,36 @@ describe('SplitFair Zero-Penny-Loss Proof (1,000 Randomized Multi-Party Splits)'
             assigned += bps;
             return { memberId: s.memberId, basisPoints: bps };
           });
+
+          allocations = allocateExpenseShares({
+            amountMinor,
+            sequenceNo: seq,
+            memberSeats: seats,
+            split: {
+              mode: 'PERCENT_BPS',
+              shares: bpsShares,
+            },
+          });
+        }
+
+        // Invariant 1: Exact minor-unit conservation per bill
+        const allocSum = allocations.reduce((acc, a) => acc + a.shareMinor, 0);
+        expect(allocSum).toBe(amountMinor);
+        for (const a of allocations) {
+          expect(Number.isSafeInteger(a.shareMinor)).toBe(true);
+          expect(a.shareMinor).toBeGreaterThanOrEqual(0);
+        }
+
+        entries.push({
+          entryId: `e_${trial}_${seq}`,
+          sequenceNo: seq,
+          entryKind: 'EXPENSE',
+          description: `Bill ${seq}`,
+          payerMemberId: seats[payerIdx]!.memberId,
+          amountMinor,
+          splitMode: usePercent ? 'PERCENT_BPS' : 'EQUAL',
+          reversesEntryId: null,
+          createdAt: '2022-03-23T12:00:00Z',
+          allocations,
+        });
+      }
