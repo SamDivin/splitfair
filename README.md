@@ -18,3 +18,13 @@ Informal group trips, shared Kigali households, and community events suffer from
 | **Minimum-Transfer Settlement** | `transfers.length <= N - 1` & post-settlement net `=== 0` | `tests/split.math.test.ts` |
 | **Append-Only Ledger** | `BEFORE UPDATE OR DELETE` trigger raises PG exception; corrections require `REVERSAL` | `tests/postgres.triggers.test.ts` |
 | **Adversarial Input Defense** | Rejects floats (`19.99`), unbalanced bps, key-mismatch replays (`422`), `__proto__` | `tests/security.adversarial.test.ts` |
+
+See [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md), [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md), and [`db/schema.sql`](db/schema.sql).
+
+## 3. Quick Start & Verification
+
+```bash
+npm install
+npm run build
+npm run typecheck
+npm test          # Runs 1,000-split math proof + real PostgreSQL trigger & security tests
