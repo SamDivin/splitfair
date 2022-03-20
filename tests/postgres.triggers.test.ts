@@ -55,3 +55,22 @@ describe('SplitFair PostgreSQL Append-Only Triggers & Reversal Integrity', () =>
       targetEntryId: posted.entryId,
       reason: 'Entered wrong meter amount',
       idempotencyKey: 'sf-pg-test-rev-0001',
+      correlationId: 'corr_pg_2',
+    });
+
+    expect(reversed.audit.totalSpendMinor).toBe(0);
+    expect(reversed.audit.minimumTransfers).toHaveLength(0);
+    expect(reversed.audit.entries).toHaveLength(2);
+
+    // Second reversal attempt on same bill MUST fail via UNIQUE(reverses_entry_id)
+    await expect(
+      repo.reverseExpense({
+        groupId: grp.groupId,
+        targetEntryId: posted.entryId,
+        reason: 'Duplicate reversal attack',
+        idempotencyKey: 'sf-pg-test-rev-0002',
+        correlationId: 'corr_pg_3',
+      })
+    ).rejects.toThrow();
+  });
+});
