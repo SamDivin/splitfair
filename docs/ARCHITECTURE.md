@@ -30,3 +30,14 @@ Shared households in Kigali, cooperative committee retreats, and informal group 
 │ PostgreSQL 16 (PGlite Embedded / Docker PG) + PL/pgSQL Triggers           │
 │  • expense_entries & expense_allocations (BIGINT minor units only)        │
 │  • BEFORE UPDATE OR DELETE trigger raises exception; reversals append row │
+└───────────────────────────────────────────────────────────────────────────┘
+```
+
+## 3. Architecture Decision Records (ADRs)
+
+### ADR-001: Integer Minor-Unit Arithmetic & Basis-Point Percentages
+- **Decision**: Represent all money as safe integers in minor units (`cents` for `USD`/`EUR`, `francs` for `RWF`) and percentages in basis points (`10,000 bps = 100.00%`). Reject any non-integer float at the API boundary.
+- **Remainder Rule**: Compute exact integer quotient `floor((total * weight) / weightSum)` and distribute the exact integer remainder `R` (`0 <= R < N`) one minor unit at a time ordered by largest fractional numerator `(total * weight) % weightSum`, breaking ties deterministically by member index rotated by `entrySequence % N` for fairness across consecutive bills.
+
+### ADR-002: Append-Only Expense Ledger Protected by PostgreSQL Triggers
+- **Decision**: Confirmed `expense_entries` and `expense_allocations` rows cannot be updated or deleted (`trg_expense_entries_immutable`). Cancelling a mistaken bill posts an explicit `REVERSAL` entry (`entry_kind = 'REVERSAL'`, `reverses_entry_id = <original>`) that negates the original paid and owed minor units visibly in the audit log.
