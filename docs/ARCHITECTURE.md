@@ -8,3 +8,14 @@ Shared households in Kigali, cooperative committee retreats, and informal group 
 
 ## 2. System Topology & Mathematical Invariants
 
+```
+┌───────────────────────────────────────────────────────────────────────────┐
+│ Tri-Lingual Group Expense UI (EN / RW / FR · 360px Responsive)            │
+│  • Expense Composer (Equal · Basis-Point % · Exact Minor-Unit Shares)     │
+│  • Step-by-Step Audit Breakdown (Remainder Proof + Net Balance Zero Sum)  │
+└────────────────────────────────────┬──────────────────────────────────────┘
+                                     │ Idempotency-Key + Strict Zod Payload
+                                     ▼
+┌───────────────────────────────────────────────────────────────────────────┐
+│ SplitFair Engine & Express API                                            │
+│  1. Integer Minor-Unit Allocator (Largest-Remainder / Hamilton Method)    │
