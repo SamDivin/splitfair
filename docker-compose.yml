@@ -15,3 +15,9 @@ services:
     ports:
       - "4003:4003"
     environment:
+      NODE_ENV: production
+      PORT: "4003"
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://splitfair:splitfair_local_dev@postgres:5432/splitfair
+    depends_on:
+      - postgres
