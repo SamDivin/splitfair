@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: splitfair
+      POSTGRES_PASSWORD: splitfair_local_dev
+      POSTGRES_DB: splitfair
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+
+  splitfair:
+    build: .
+    ports:
+      - "4003:4003"
+    environment:
+      NODE_ENV: production
+      PORT: "4003"
+      HOST: 0.0.0.0
+      DATABASE_URL: postgresql://splitfair:splitfair_local_dev@postgres:5432/splitfair
+    depends_on:
+      - postgres
