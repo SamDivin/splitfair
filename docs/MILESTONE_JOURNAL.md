@@ -14,3 +14,4 @@
 | 74 | 2022-03-20 14:50 | Merge feature branch: define strict Zod validation rules and boundary constraints |
 | 82 | 2022-03-20 21:00 | Merge feature branch: strip unknown payload fields and cap JSON body at 16KB |
 | 90 | 2022-03-21 09:45 | Merge feature branch: document trust boundaries and payload caps |
+| 97 | 2022-03-21 14:38 | Merge feature branch: optimize hot-path memory layout and batch throughput |
