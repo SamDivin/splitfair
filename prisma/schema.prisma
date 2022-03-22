@@ -45,3 +45,19 @@ model ExpenseEntry {
   group           ExpenseGroup        @relation(fields: [groupId], references: [groupId])
   allocations     ExpenseAllocation[]
 
+  @@unique([groupId, sequenceNo])
+  @@map("expense_entries")
+}
+
+model ExpenseAllocation {
+  entryId          String       @map("entry_id")
+  memberId         String       @map("member_id")
+  shareMinor       BigInt       @map("share_minor")
+  remainderApplied Boolean      @default(false) @map("remainder_applied")
+  basisPoints      Int?         @map("basis_points")
+  entry            ExpenseEntry @relation(fields: [entryId], references: [entryId])
+  member           GroupMember  @relation(fields: [memberId], references: [memberId])
+
+  @@id([entryId, memberId])
+  @@map("expense_allocations")
+}
