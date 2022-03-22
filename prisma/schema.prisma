@@ -13,3 +13,19 @@ model ExpenseGroup {
   currency  String
   createdAt DateTime       @default(now()) @map("created_at")
   members   GroupMember[]
+  entries   ExpenseEntry[]
+
+  @@map("expense_groups")
+}
+
+model GroupMember {
+  memberId    String              @id @map("member_id")
+  groupId     String              @map("group_id")
+  displayName String              @map("display_name")
+  seatIndex   Int                 @map("seat_index")
+  group       ExpenseGroup        @relation(fields: [groupId], references: [groupId])
+  allocations ExpenseAllocation[]
+
+  @@unique([groupId, seatIndex])
+  @@map("group_members")
+}
