@@ -1,0 +1,15 @@
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model ExpenseGroup {
+  groupId   String         @id @map("group_id")
+  name      String
+  currency  String
+  createdAt DateTime       @default(now()) @map("created_at")
+  members   GroupMember[]
