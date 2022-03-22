@@ -29,3 +29,19 @@ model GroupMember {
   @@unique([groupId, seatIndex])
   @@map("group_members")
 }
+
+model ExpenseEntry {
+  entryId         String              @id @map("entry_id")
+  groupId         String              @map("group_id")
+  sequenceNo      Int                 @map("sequence_no")
+  entryKind       String              @map("entry_kind")
+  description     String
+  payerMemberId   String              @map("payer_member_id")
+  amountMinor     BigInt              @map("amount_minor")
+  splitMode       String              @map("split_mode")
+  reversesEntryId String?             @unique @map("reverses_entry_id")
+  correlationId   String              @map("correlation_id")
+  createdAt       DateTime            @default(now()) @map("created_at")
+  group           ExpenseGroup        @relation(fields: [groupId], references: [groupId])
+  allocations     ExpenseAllocation[]
+
