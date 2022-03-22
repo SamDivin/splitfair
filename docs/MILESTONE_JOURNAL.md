@@ -15,3 +15,4 @@
 | 82 | 2022-03-20 21:00 | Merge feature branch: strip unknown payload fields and cap JSON body at 16KB |
 | 90 | 2022-03-21 09:45 | Merge feature branch: document trust boundaries and payload caps |
 | 97 | 2022-03-21 14:38 | Merge feature branch: optimize hot-path memory layout and batch throughput |
+| 104 | 2022-03-22 14:28 | Merge feature branch: ensure keyboard tab order and ARIA live-region announcements |
