@@ -17,3 +17,4 @@
 | 97 | 2022-03-21 14:38 | Merge feature branch: optimize hot-path memory layout and batch throughput |
 | 104 | 2022-03-22 14:28 | Merge feature branch: ensure keyboard tab order and ARIA live-region announcements |
 | 106 | 2022-03-22 15:26 | test(security): attack prototype pollution, XSS vectors, and replay abuse |
+| 107 | 2022-03-24 21:17 | docs(adr): record architecture trade-offs and failure-mode mitigations |
