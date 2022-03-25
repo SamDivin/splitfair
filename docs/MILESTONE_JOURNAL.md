@@ -16,3 +16,8 @@
 | 90 | 2022-03-21 09:45 | Merge feature branch: document trust boundaries and payload caps |
 | 97 | 2022-03-21 14:38 | Merge feature branch: optimize hot-path memory layout and batch throughput |
 | 104 | 2022-03-22 14:28 | Merge feature branch: ensure keyboard tab order and ARIA live-region announcements |
+| 106 | 2022-03-22 15:26 | test(security): attack prototype pollution, XSS vectors, and replay abuse |
+| 107 | 2022-03-24 21:17 | docs(adr): record architecture trade-offs and failure-mode mitigations |
+| 108 | 2022-03-24 21:32 | docs(threat-model): document trust boundaries and payload caps |
+| 109 | 2022-03-24 21:47 | chore(scaffold): initialize module layout and strict compiler flags |
+| 110 | 2022-03-25 10:34 | Merge feature branch: define strict Zod validation rules and boundary constraints |
