@@ -23,3 +23,9 @@
 | 110 | 2022-03-25 10:34 | Merge feature branch: define strict Zod validation rules and boundary constraints |
 | 111 | 2022-03-28 09:10 | feat(db): implement append-only ledger DDL and index constraints |
 | 112 | 2022-03-28 09:59 | feat(triggers): harden PL/pgSQL immutability trigger error codes |
+| 113 | 2022-03-28 10:42 | feat(engine): implement deterministic core domain calculation pass |
+| 114 | 2022-03-28 10:47 | refactor(engine): tighten integer overflow and edge-case guards |
+| 115 | 2022-03-28 14:28 | perf(kernel): optimize hot-path memory layout and batch throughput |
+| 116 | 2022-03-28 14:36 | feat(api): wire Express route handlers with correlation IDs |
+| 117 | 2022-03-28 14:37 | feat(idempotency): enforce SHA-256 request hash replay & 422 mismatch check |
+| 118 | 2022-03-28 14:45 | Merge feature branch: strip unknown payload fields and cap JSON body at 16KB |
