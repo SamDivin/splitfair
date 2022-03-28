@@ -34,3 +34,4 @@
 | 121 | 2022-03-28 20:42 | style(a11y): refine 360px mobile grid, focus rings, and contrast ratios |
 | 122 | 2022-03-28 21:06 | fix(a11y): ensure keyboard tab order and ARIA live-region announcements |
 | 123 | 2022-03-28 21:14 | Merge feature branch: add deterministic boundary and invariant unit assertions |
+| 124 | 2022-03-28 21:15 | test(security): attack prototype pollution, XSS vectors, and replay abuse |
