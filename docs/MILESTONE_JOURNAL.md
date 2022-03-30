@@ -37,3 +37,4 @@
 | 124 | 2022-03-28 21:15 | test(security): attack prototype pollution, XSS vectors, and replay abuse |
 | 125 | 2022-03-29 10:57 | docs(adr): record architecture trade-offs and failure-mode mitigations |
 | 126 | 2022-03-30 09:51 | docs(threat-model): document trust boundaries and payload caps |
+| 127 | 2022-03-30 10:16 | chore(scaffold): initialize module layout and strict compiler flags |
