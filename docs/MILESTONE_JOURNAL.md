@@ -36,3 +36,4 @@
 | 123 | 2022-03-28 21:14 | Merge feature branch: add deterministic boundary and invariant unit assertions |
 | 124 | 2022-03-28 21:15 | test(security): attack prototype pollution, XSS vectors, and replay abuse |
 | 125 | 2022-03-29 10:57 | docs(adr): record architecture trade-offs and failure-mode mitigations |
+| 126 | 2022-03-30 09:51 | docs(threat-model): document trust boundaries and payload caps |
