@@ -45,3 +45,4 @@
 | 132 | 2022-03-30 14:43 | Merge feature branch: tighten integer overflow and edge-case guards |
 | 133 | 2022-03-30 15:14 | perf(kernel): optimize hot-path memory layout and batch throughput |
 | 134 | 2022-03-31 14:22 | feat(api): wire Express route handlers with correlation IDs |
+| 135 | 2022-03-31 14:37 | feat(idempotency): enforce SHA-256 request hash replay & 422 mismatch check |
